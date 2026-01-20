@@ -6,17 +6,24 @@ import time
 import numpy as np
 import pandas as pd
 from pathlib import Path
-import psycopg2
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import StaleElementReferenceException
 import unidecode
+from selenium.webdriver.chrome.options import Options
 from conexao import conexao
 
 ROOT_PATH = Path(__file__).parent
 download_dir = os.path.join(ROOT_PATH)
+
+chrome_options = Options()
+chrome_options.add_argument("--headless=new")
+chrome_options.add_argument("--disable-gpu")
+chrome_options.add_argument("--no-sandbox")
+chrome_options.add_argument("--disable-dev-shm-usage")
+chrome_options.add_argument("--window-size=1920,1080")
 
 
 prefs = {
@@ -26,9 +33,9 @@ prefs = {
     "safebrowsing.enabled": True
 }
 
-options = webdriver.ChromeOptions()
-options.add_experimental_option("prefs", prefs)
-driver = webdriver.Chrome(options=options)
+# options = webdriver.ChromeOptions()
+chrome_options.add_experimental_option("prefs", prefs)
+driver = webdriver.Chrome(options=chrome_options)
 municipios_mt = {
     "Acorizal": "Acorizal",
     "Agua Boa": "Água Boa",
@@ -177,10 +184,10 @@ municipios_mt = {
 def executar_sql(df_sexo, df_forma, df_faixa_etaria, df_serie_historica):
     try:
         with conexao.cursor() as cur:
-            # Define o schema a ser usado
+
             cur.execute('SET search_path TO mei, public')
 
-            # Criação das tabelas, se não existirem
+
             cur.execute('''
                 CREATE TABLE IF NOT EXISTS mei.mei_sexo (
                     codigo_cnae TEXT,
@@ -215,7 +222,6 @@ def executar_sql(df_sexo, df_forma, df_faixa_etaria, df_serie_historica):
                 );
             ''')
 
-            # Função auxiliar para truncar tabela se ela existir
             def truncar_tabela(nome_tabela):
                 cur.execute(f'''
                     SELECT 1
@@ -226,13 +232,13 @@ def executar_sql(df_sexo, df_forma, df_faixa_etaria, df_serie_historica):
                 if resultado and resultado[0] == 1:
                     cur.execute(f'TRUNCATE TABLE mei.{nome_tabela};')
 
-            # Truncando as tabelas
+     
             truncar_tabela('mei_sexo')
             truncar_tabela('mei_forma_atuacao')
             truncar_tabela('mei_faixa_etaria')
             truncar_tabela('mei_serie_historica')
 
-            # Inserindo dados em mei_sexo
+
             dados_mei_sexo = [
                 (
                     row['CODIGO_CNAE'],
@@ -250,7 +256,6 @@ def executar_sql(df_sexo, df_forma, df_faixa_etaria, df_serie_historica):
                 VALUES (%s, %s, %s, %s, %s, %s)
             ''', dados_mei_sexo)
 
-            # Inserindo dados em mei_forma_atuacao
             dados_mei_forma = [
                 (
                     row['FORMA_ATUACAO'],
@@ -265,7 +270,6 @@ def executar_sql(df_sexo, df_forma, df_faixa_etaria, df_serie_historica):
                 VALUES (%s, %s, %s)
             ''', dados_mei_forma)
 
-            # Inserindo dados em mei_faixa_etaria
             dados_mei_faixa = [
                 (
                     row['FAIXA_ETARIA'],
@@ -281,7 +285,7 @@ def executar_sql(df_sexo, df_forma, df_faixa_etaria, df_serie_historica):
             ''', dados_mei_faixa)
             
             
-            # Inserindo dados em mei_serie_historica
+        
             dados_mei_serie_historica = [
                 (
                     row['MUNICIPIO'],
@@ -296,7 +300,7 @@ def executar_sql(df_sexo, df_forma, df_faixa_etaria, df_serie_historica):
                 VALUES (%s, %s, %s)
             ''', dados_mei_serie_historica)
 
-        # Commit após todas as operações com sucesso
+        
         conexao.commit()
         print("Dados inseridos com sucesso.")
 
@@ -319,7 +323,6 @@ def pagina_central():
     url_central = 'http://www22.receita.fazenda.gov.br/inscricaomei/private/pages/relatorios/opcoesRelatorio.jsf'
     driver.get(url_central)
 
-# Função auxiliar para aguardar elemento não estar mais "stale"
 def wait_until_not_stale(element, timeout=10):
     end_time = time.time() + timeout
     while time.time() < end_time:

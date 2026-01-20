@@ -1,0 +1,6 @@
+numpy
+pandas
+selenium
+unidecode
+pyscopg2-binary
+python-dotenv
