@@ -2,5 +2,5 @@ numpy
 pandas
 selenium
 unidecode
-pyscopg2-binary
+psycopg2-binary
 python-dotenv
